@@ -12,7 +12,7 @@ export default function BookingModal({ isOpen, onClose }) {
     phone: '',
     doctorId: 'clinician-123',
     doctorName: 'Dr. Kwabena Mensah',
-    date: dateOnly(new Date(Date.now() + 24 * 60 * 60 * 1000)),
+    date: dateOnly(new Date()),
     time: '10:00 AM',
     reason: 'General Consultation',
   });
@@ -44,20 +44,26 @@ export default function BookingModal({ isOpen, onClose }) {
       if (ampm === 'PM' && hours < 12) hours += 12;
       if (ampm === 'AM' && hours === 12) hours = 0;
 
-      const appointmentDate = new Date(`${formData.date}T${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00.000Z`);
+      const appointmentDate = new Date(`${formData.date}T${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:00`);
 
       let smsDispatched = false;
       try {
         const apptRes = await api.post('/appointments', {
           doctorId: formData.doctorId,
           startsAt: appointmentDate.toISOString(),
+          appointmentTime: formData.time,
           reasonForVisit: formData.reason,
           patientName: formData.patientName,
           phone: formData.phone,
         });
         if (apptRes?.data?.notifications?.confirmation === 'delivered' || apptRes?.data?.notifications?.confirmation === 'sent') {
           smsDispatched = true;
-          setSmsReceipt({ phone: formData.phone, status: 'delivered', gateway: 'Twilio SMS Gateway' });
+          setSmsReceipt({
+            phone: formData.phone,
+            status: 'delivered',
+            gateway: 'Twilio SMS Gateway',
+            sid: apptRes?.data?.appointment?.appointmentNumber,
+          });
         }
       } catch (err) {
         console.warn('Backend appointment endpoint offline or restricted for current role, falling back to local booking + SMS Gateway:', err);

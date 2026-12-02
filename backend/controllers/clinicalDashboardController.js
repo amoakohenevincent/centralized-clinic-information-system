@@ -1,13 +1,22 @@
+const mongoose = require('mongoose');
 const Appointment = require('../models/shared/Appointment');
 const Patient = require('../models/shared/Patient');
 const Consultation = require('../models/Consultation');
+const inMemoryStore = require('../services/inMemoryClinicStore');
 
 /**
  * Get aggregated statistics for Doctor Dashboard
  */
 const getDashboardStats = async (req, res, next) => {
   try {
-    const doctorId = req.user._id;
+    if (mongoose.connection.readyState !== 1) {
+      return res.status(200).json({
+        success: true,
+        data: inMemoryStore.getDashboardStats(),
+      });
+    }
+
+    const doctorId = req.user._id || req.user.id;
 
     const startOfToday = new Date();
     startOfToday.setHours(0, 0, 0, 0);
@@ -69,6 +78,15 @@ const getDashboardStats = async (req, res, next) => {
 const getAppointmentQueue = async (req, res, next) => {
   try {
     const { status, date } = req.query;
+
+    if (mongoose.connection.readyState !== 1) {
+      const data = inMemoryStore.getAppointmentQueue({ status, date });
+      return res.status(200).json({
+        success: true,
+        data,
+        count: data.length,
+      });
+    }
 
     let targetDateStart = new Date();
     targetDateStart.setHours(0, 0, 0, 0);
@@ -142,6 +160,24 @@ const getAppointmentQueue = async (req, res, next) => {
 const searchPatients = async (req, res, next) => {
   try {
     const { query = '', page = 1, limit = 20 } = req.query;
+
+    if (mongoose.connection.readyState !== 1) {
+      const allMatches = inMemoryStore.searchPatients(query);
+      const pageNum = parseInt(page, 10);
+      const limitNum = parseInt(limit, 10);
+      const startIdx = (pageNum - 1) * limitNum;
+      const sliced = allMatches.slice(startIdx, startIdx + limitNum);
+      return res.status(200).json({
+        success: true,
+        data: sliced,
+        pagination: {
+          total: allMatches.length,
+          page: pageNum,
+          limit: limitNum,
+          totalPages: Math.max(1, Math.ceil(allMatches.length / limitNum)),
+        },
+      });
+    }
 
     const trimmedQuery = query.trim();
     const pageNum = parseInt(page, 10);

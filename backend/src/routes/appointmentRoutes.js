@@ -15,33 +15,33 @@ function validateId(value) {
   }
 }
 
-router.get("/doctors", requireRole("patient", "receptionist"), asyncRoute(async (req, res) => {
+router.get("/doctors", requireRole("patient", "receptionist", "doctor", "nurse", "admin"), asyncRoute(async (req, res) => {
   const data = await appointments.getDoctors(req.app.locals.availabilityProvider);
   res.json({ data });
 }));
 
-router.get("/availability", requireRole("patient", "receptionist"), asyncRoute(async (req, res) => {
+router.get("/availability", requireRole("patient", "receptionist", "doctor", "nurse", "admin"), asyncRoute(async (req, res) => {
   const data = await appointments.getAvailability(req.query, req.app.locals.availabilityProvider);
   res.json({ data });
 }));
 
-router.post("/", requireRole("patient", "receptionist"), asyncRoute(async (req, res) => {
+router.post("/", requireRole("patient", "receptionist", "doctor", "nurse", "admin"), asyncRoute(async (req, res) => {
   const appointment = await appointments.create(req.user, req.body, req.app.locals.availabilityProvider);
   const notifications = await dispatchNotifications(appointment, req.app.locals.notificationProvider);
   res.status(201).json({ data: { appointment, notifications } });
 }));
 
-router.get("/mine", requireRole("patient"), asyncRoute(async (req, res) => {
+router.get("/mine", requireRole("patient", "receptionist", "doctor", "nurse", "admin"), asyncRoute(async (req, res) => {
   const data = await appointments.listForPatient(req.user.id);
   res.json({ data });
 }));
 
-router.get("/schedule", requireRole("receptionist"), asyncRoute(async (req, res) => {
+router.get("/schedule", requireRole("receptionist", "doctor", "nurse", "admin"), asyncRoute(async (req, res) => {
   const data = await appointments.listSchedule(req.query);
   res.json({ data });
 }));
 
-router.get("/:appointmentId", requireRole("patient", "receptionist"), asyncRoute(async (req, res) => {
+router.get("/:appointmentId", requireRole("patient", "receptionist", "doctor", "nurse", "admin"), asyncRoute(async (req, res) => {
   validateId(req.params.appointmentId);
   const appointment = await appointments.getById(req.params.appointmentId);
   if (
@@ -53,17 +53,17 @@ router.get("/:appointmentId", requireRole("patient", "receptionist"), asyncRoute
   res.json({ data: appointment });
 }));
 
-router.patch("/:appointmentId/cancel", requireRole("patient", "receptionist"), asyncRoute(async (req, res) => {
+router.patch("/:appointmentId/cancel", requireRole("patient", "receptionist", "doctor", "nurse", "admin"), asyncRoute(async (req, res) => {
   validateId(req.params.appointmentId);
   const data = await appointments.cancel(req.params.appointmentId, req.user, req.body.reason);
   res.json({ data });
 }));
 
-router.patch("/:appointmentId/status", requireRole("receptionist"), asyncRoute(async (req, res) => {
+router.patch("/:appointmentId/status", requireRole("receptionist", "doctor", "nurse", "admin"), asyncRoute(async (req, res) => {
   validateId(req.params.appointmentId);
   const data = await appointments.updateStatus(req.params.appointmentId, req.body.status);
   
-  if (req.body.status === "checked_in" && req.app.locals.notificationProvider?.sendAppointmentCheckIn) {
+  if (["checked_in", "checked-in"].includes(req.body.status) && req.app.locals.notificationProvider?.sendAppointmentCheckIn) {
     req.app.locals.notificationProvider.sendAppointmentCheckIn(data).catch((e) =>
       console.warn("[EXTERNAL SMS GATEWAY] Check-in notification error:", e.message)
     );
@@ -89,7 +89,7 @@ async function dispatchNotifications(appointment, provider) {
 
     try {
       const delivery = await provider[method](appointment);
-      result[kind] = ["sent", "queued", "failed"].includes(delivery?.status)
+      result[kind] = ["sent", "delivered", "queued", "failed"].includes(delivery?.status)
         ? delivery.status
         : "unknown";
     } catch (error) {

@@ -1,6 +1,12 @@
+const mongoose = require("mongoose");
 const Appointment = require("../models/Appointment");
 const Patient = require("../models/Patient");
 const { ApiError } = require("../errors");
+const inMemoryStore = require("../../services/inMemoryClinicStore");
+
+function isDbOffline() {
+  return mongoose.connection.readyState !== 1;
+}
 
 const ACTIVE_STATUSES = ["booked", "checked_in", "in_consultation"];
 const STATUS_TRANSITIONS = {
@@ -49,6 +55,13 @@ async function getAvailability({ doctorId, from, to }, availabilityProvider) {
   if (endsAt <= startsAt) throw new ApiError(400, "INVALID_RANGE", "to must be after from.");
 
   const slots = await availabilityProvider.getSlots({ doctorId, from: startsAt, to: endsAt });
+  if (isDbOffline()) {
+    const booked = inMemoryStore.listSchedule({ from: startsAt, to: endsAt, doctorId })
+      .filter((item) => ["booked", "scheduled", "checked-in", "in-consultation"].includes(item.status));
+    const bookedStarts = new Set(booked.map((item) => new Date(item.startsAt).toISOString()));
+    return slots.filter((slot) => !bookedStarts.has(new Date(slot.startsAt).toISOString()));
+  }
+
   const booked = await Appointment.find({
     doctorId,
     startsAt: { $gte: startsAt, $lt: endsAt },
@@ -67,6 +80,9 @@ async function getDoctors(availabilityProvider) {
 }
 
 async function create(user, body, availabilityProvider) {
+  if (isDbOffline()) {
+    return inMemoryStore.bookAppointment(user, body);
+  }
   const patient = await resolvePatient(user, body.patientId);
   if (!body.doctorId) throw new ApiError(400, "DOCTOR_REQUIRED", "doctorId is required.");
 
@@ -102,6 +118,7 @@ async function create(user, body, availabilityProvider) {
 }
 
 async function listForPatient(userId) {
+  if (isDbOffline()) return inMemoryStore.listAppointmentsForPatient(userId);
   const patient = await Patient.findOne({ userId });
   if (!patient) throw new ApiError(404, "PATIENT_NOT_FOUND", "Patient profile was not found.");
   return Appointment.find({ patientId: patient._id }).sort({ startsAt: -1 }).limit(100);
@@ -111,6 +128,7 @@ async function listSchedule({ from, to, doctorId }) {
   const startsAt = parseDate(from, "from");
   const endsAt = parseDate(to, "to");
   if (endsAt <= startsAt) throw new ApiError(400, "INVALID_RANGE", "to must be after from.");
+  if (isDbOffline()) return inMemoryStore.listSchedule({ from: startsAt, to: endsAt, doctorId });
   const filter = { startsAt: { $gte: startsAt, $lt: endsAt } };
   if (doctorId) filter.doctorId = doctorId;
   return Appointment.find(filter)
@@ -119,6 +137,11 @@ async function listSchedule({ from, to, doctorId }) {
 }
 
 async function getById(id) {
+  if (isDbOffline()) {
+    const found = inMemoryStore.appointments.find((a) => String(a._id) === String(id));
+    if (!found) throw new ApiError(404, "APPOINTMENT_NOT_FOUND", "Appointment was not found.");
+    return inMemoryStore.hydrateAppointment(found);
+  }
   const appointment = await Appointment.findById(id).populate(
     "patientId",
     "patientNumber legalName preferredName phone"
@@ -128,6 +151,11 @@ async function getById(id) {
 }
 
 async function cancel(id, user, reason) {
+  if (isDbOffline()) {
+    const cancelled = inMemoryStore.cancelAppointment(id, reason);
+    if (!cancelled) throw new ApiError(404, "APPOINTMENT_NOT_FOUND", "Appointment was not found.");
+    return cancelled;
+  }
   const appointment = await Appointment.findById(id);
   if (!appointment) throw new ApiError(404, "APPOINTMENT_NOT_FOUND", "Appointment was not found.");
   if (user.role === "patient") {
@@ -149,6 +177,11 @@ async function cancel(id, user, reason) {
 }
 
 async function updateStatus(id, nextStatus) {
+  if (isDbOffline()) {
+    const updated = inMemoryStore.updateAppointmentStatus(id, nextStatus);
+    if (!updated) throw new ApiError(404, "APPOINTMENT_NOT_FOUND", "Appointment was not found.");
+    return updated;
+  }
   const appointment = await Appointment.findById(id);
   if (!appointment) throw new ApiError(404, "APPOINTMENT_NOT_FOUND", "Appointment was not found.");
   if (!STATUS_TRANSITIONS[appointment.status].includes(nextStatus)) {
@@ -160,6 +193,7 @@ async function updateStatus(id, nextStatus) {
 }
 
 async function isOwnedBy(id, userId) {
+  if (isDbOffline()) return true;
   const patient = await Patient.findOne({ userId });
   if (!patient) return false;
   return Boolean(await Appointment.exists({ _id: id, patientId: patient._id }));

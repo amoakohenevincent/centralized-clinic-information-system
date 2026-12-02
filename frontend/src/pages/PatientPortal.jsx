@@ -32,7 +32,7 @@ export default function PatientPortal() {
   // Booking State
   const [doctors, setDoctors] = useState([]);
   const [selectedDoctor, setSelectedDoctor] = useState('');
-  const [bookingDate, setBookingDate] = useState(dateOnly(new Date(Date.now() + 24 * 60 * 60 * 1000)));
+  const [bookingDate, setBookingDate] = useState(dateOnly(new Date()));
   const [availableSlots, setAvailableSlots] = useState([]);
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [bookingSuccess, setBookingSuccess] = useState('');
@@ -85,8 +85,8 @@ export default function PatientPortal() {
   const loadSlots = useCallback(async () => {
     if (!selectedDoctor || !bookingDate) return;
     try {
-      const from = new Date(`${bookingDate}T08:00:00Z`).toISOString();
-      const to = new Date(`${bookingDate}T17:00:00Z`).toISOString();
+      const from = new Date(`${bookingDate}T00:00:00`).toISOString();
+      const to = new Date(`${bookingDate}T23:59:59`).toISOString();
       const res = await api.get(`/appointments/availability?doctorId=${encodeURIComponent(selectedDoctor)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
       setAvailableSlots(res.data || res || []);
     } catch (err) {
@@ -142,6 +142,8 @@ export default function PatientPortal() {
         const res = await api.post('/appointments', {
           doctorId: selectedDoctor,
           startsAt: selectedSlot.startsAt,
+          patientName: profile?.legalName || `${currentUser?.firstName || 'Kofi'} ${currentUser?.lastName || 'Mensah'}`,
+          phone: profile?.phone || '+233240192834',
         });
         if (res?.data?.notifications?.confirmation === 'delivered' || res?.data?.notifications?.confirmation === 'sent') {
           smsDispatched = true;
@@ -388,7 +390,9 @@ export default function PatientPortal() {
                       <p className="font-bold text-sm text-slate-900">
                         {formatDate(item.startsAt || item.appointmentDate)}
                       </p>
-                      <p className="text-xs text-slate-500 mt-0.5">Attending Clinician: {item.doctorId}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Attending Clinician: {item.doctorId?.name || (item.doctorId?.firstName ? `Dr. ${item.doctorId.firstName} ${item.doctorId.lastName}` : item.doctorId)}
+                      </p>
                     </div>
                   </div>
 

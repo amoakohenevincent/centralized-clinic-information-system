@@ -48,9 +48,11 @@ app.get('/api/health', (req, res) => {
 const authRoutes = require('./routes/authRoutes');
 app.use('/api/auth', authRoutes);
 
-// ─── External Service: Register SMS Notification Provider ───
+// ─── External Service: Register SMS Notification Provider & Availability Directory ───
 const smsService = require('./services/smsService');
+const inMemoryClinicStore = require('./services/inMemoryClinicStore');
 app.locals.notificationProvider = smsService;
+app.locals.availabilityProvider = inMemoryClinicStore.getAvailabilityProvider();
 
 // ─── Shared JWT Authentication for all /api routes ───
 app.use('/api', authenticateToken);

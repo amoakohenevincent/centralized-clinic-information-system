@@ -1,21 +1,31 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import api from '../services/api';
 import { clinicalService } from '../services/clinicalService';
 import { useAuth } from '../context/AuthContext';
 import Badge from '../components/common/Badge';
 import { SkeletonTable } from '../components/common/LoadingSkeleton';
 
+const dateOnly = (date) => {
+  const local = new Date(date);
+  return new Date(local.getTime() - local.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+};
+
 const AppointmentList = () => {
-  const { isDoctor } = useAuth();
+  const { isDoctor, currentUser } = useAuth();
   const [appointments, setAppointments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [statusFilter, setStatusFilter] = useState('all');
-  const [dateFilter, setDateFilter] = useState(new Date().toISOString().split('T')[0]);
+  const [dateFilter, setDateFilter] = useState(dateOnly(new Date()));
+  const [showAllDates, setShowAllDates] = useState(false);
 
   const fetchAppointments = async () => {
     setLoading(true);
     try {
-      const data = await clinicalService.getAppointmentQueue(statusFilter, dateFilter);
+      const data = await clinicalService.getAppointmentQueue(
+        statusFilter,
+        showAllDates ? 'all' : dateFilter
+      );
       setAppointments(data);
     } catch (err) {
       console.error('Failed to load appointments:', err);
@@ -26,7 +36,16 @@ const AppointmentList = () => {
 
   useEffect(() => {
     fetchAppointments();
-  }, [statusFilter, dateFilter]);
+  }, [statusFilter, dateFilter, showAllDates]);
+
+  const handleCheckIn = async (appointmentId) => {
+    try {
+      await api.patch(`/appointments/${appointmentId}/status`, { status: 'checked_in' });
+      fetchAppointments();
+    } catch (err) {
+      console.error('Check-in failed:', err);
+    }
+  };
 
   const filterTabs = [
     { label: 'All Records', value: 'all' },
@@ -53,14 +72,28 @@ const AppointmentList = () => {
         </div>
 
         {/* Date Selector */}
-        <div className="flex items-center gap-2 bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-300 text-xs">
-          <span className="font-bold text-slate-700">Date:</span>
-          <input
-            type="date"
-            value={dateFilter}
-            onChange={(e) => setDateFilter(e.target.value)}
-            className="bg-transparent font-semibold text-slate-900 focus:outline-none cursor-pointer"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2 bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-300 text-xs">
+            <span className="font-bold text-slate-700">Date:</span>
+            <input
+              type="date"
+              disabled={showAllDates}
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              className="bg-transparent font-semibold text-slate-900 focus:outline-none cursor-pointer disabled:opacity-50"
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => setShowAllDates((prev) => !prev)}
+            className={`px-3 py-2 rounded-xl text-xs font-bold border transition-all ${
+              showAllDates
+                ? 'bg-teal-600 text-white border-teal-600'
+                : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+            }`}
+          >
+            {showAllDates ? 'Showing All Dates' : 'Show All Dates'}
+          </button>
         </div>
       </div>
 
@@ -154,6 +187,15 @@ const AppointmentList = () => {
                         </Badge>
                       </td>
                       <td className="py-3.5 px-4 text-right space-x-2">
+                        {(appt.status === 'booked' || appt.status === 'scheduled') && (
+                          <button
+                            type="button"
+                            onClick={() => handleCheckIn(appt._id)}
+                            className="inline-block px-3 py-1.5 text-xs font-bold text-teal-800 bg-teal-50 hover:bg-teal-100 rounded-lg border border-teal-200 transition-all"
+                          >
+                            Check In
+                          </button>
+                        )}
                         <Link
                           to={`/doctor/patients/${patient?._id}/history`}
                           className="inline-block px-3 py-1.5 text-xs font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-lg border border-slate-300 transition-all"
@@ -161,7 +203,7 @@ const AppointmentList = () => {
                           Medical History
                         </Link>
 
-                        {isDoctor && !isCompleted && (
+                        {(isDoctor || currentUser?.role === 'nurse') && !isCompleted && (
                           <Link
                             to={`/doctor/consultations/new/${appt._id}?patientId=${patient?._id}`}
                             className="inline-block px-3.5 py-1.5 text-xs font-bold text-white bg-teal-600 hover:bg-teal-700 rounded-lg shadow-xs transition-all"
