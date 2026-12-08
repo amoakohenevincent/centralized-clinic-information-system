@@ -1,0 +1,6 @@
+{
+  "name": "Centralized Clinic Information System (CCIS)",
+  "description": "University campus healthcare management and clinical records suite featuring patient registration, live clinic queueing, SOAP consultations with ICD-10 diagnoses and non-destructive amendments, e-prescriptions, pharmacy inventory dispensing, patient portal, and SMS sandbox notifications backed by SQLite and Prisma ORM.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

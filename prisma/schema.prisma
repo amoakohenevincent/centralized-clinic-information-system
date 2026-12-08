@@ -1,0 +1,320 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                     String                  @id @default(cuid())
+  email                  String                  @unique
+  passwordHash           String
+  role                   String                  // PATIENT | RECEPTIONIST | DOCTOR | PHARMACIST | ADMIN
+  fullName               String
+  staffId                String?                 @unique
+  department             String?
+  specialization         String?
+  isActive               Boolean                 @default(true)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+
+  patientProfile         Patient?
+  doctorAppointments     Appointment[]           @relation("DoctorAppointments")
+  doctorConsultations    Consultation[]          @relation("DoctorConsultations")
+  recordedVitals         VitalSigns[]            @relation("RecordedVitals")
+  amendments             ConsultationAmendment[] @relation("AmendedByUser")
+  prescriptionsIssued    Prescription[]          @relation("DoctorPrescriptions")
+  prescriptionsFulfilled Prescription[]          @relation("PharmacistFulfilled")
+  dispensingRecords      DispensingRecord[]      @relation("PharmacistDispensing")
+  stockMovements         StockMovement[]         @relation("StockMovementUser")
+  auditLogs              AuditLog[]              @relation("AuditLogUser")
+
+  @@index([role])
+  @@index([isActive])
+}
+
+model Patient {
+  id                    String         @id @default(cuid())
+  patientNumber         String         @unique
+  userId                String?        @unique
+  user                  User?          @relation(fields: [userId], references: [id], onDelete: SetNull)
+  legalName             String
+  preferredName         String?
+  dateOfBirth           String         // YYYY-MM-DD
+  gender                String         // Male | Female | Other | Prefer not to say
+  phone                 String
+  normalizedPhone       String
+  address               String
+  campusId              String         @unique
+  category              String         // STUDENT | STAFF
+  emergencyContactName  String
+  emergencyContactPhone String
+  bloodGroup            String?
+  allergies             String?
+  createdAt             DateTime       @default(now())
+  updatedAt             DateTime       @updatedAt
+
+  appointments          Appointment[]
+  consultations         Consultation[]
+  prescriptions         Prescription[]
+  smsLogs               SMSLog[]
+
+  @@index([legalName])
+  @@index([normalizedPhone])
+  @@index([campusId])
+  @@index([category])
+}
+
+model Appointment {
+  id                String        @id @default(cuid())
+  appointmentNumber String        @unique
+  patientId         String
+  patient           Patient       @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId          String
+  doctor            User          @relation("DoctorAppointments", fields: [doctorId], references: [id], onDelete: Restrict)
+  appointmentDate   String        // YYYY-MM-DD
+  startTime         String        // HH:mm
+  endTime           String        // HH:mm
+  appointmentType   String        @default("SCHEDULED") // SCHEDULED | WALK_IN | FOLLOW_UP
+  reason            String
+  status            String        @default("BOOKED") // BOOKED | CHECKED_IN | IN_CONSULTATION | COMPLETED | CANCELLED
+  checkedInAt       DateTime?
+  queuePosition     Int?
+  summonedAt        DateTime?
+  completedAt       DateTime?
+  cancelledAt       DateTime?
+  cancelReason      String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  consultation      Consultation?
+
+  @@index([appointmentDate, status])
+  @@index([doctorId, appointmentDate])
+  @@index([patientId])
+}
+
+model Consultation {
+  id                String                  @id @default(cuid())
+  appointmentId     String                  @unique
+  appointment       Appointment             @relation(fields: [appointmentId], references: [id], onDelete: Restrict)
+  patientId         String
+  patient           Patient                 @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId          String
+  doctor            User                    @relation("DoctorConsultations", fields: [doctorId], references: [id], onDelete: Restrict)
+  subjective        String
+  objective         String
+  assessmentSummary String
+  plan              String
+  followUpDate      String?
+  followUpNotes     String?
+  status            String                  @default("DRAFT") // DRAFT | FINALIZED
+  finalizedAt       DateTime?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+
+  vitalSigns        VitalSigns?
+  diagnoses         Diagnosis[]
+  amendments        ConsultationAmendment[]
+  prescriptions     Prescription[]
+
+  @@index([patientId])
+  @@index([doctorId])
+  @@index([status])
+}
+
+model VitalSigns {
+  id             String       @id @default(cuid())
+  consultationId String       @unique
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  systolicBp     Int
+  diastolicBp    Int
+  heartRate      Int
+  temperatureC   Float
+  spo2           Float
+  heightCm       Float
+  weightKg       Float
+  bmi            Float
+  recordedById   String
+  recordedBy     User         @relation("RecordedVitals", fields: [recordedById], references: [id], onDelete: Restrict)
+  recordedAt     DateTime     @default(now())
+}
+
+model Diagnosis {
+  id             String       @id @default(cuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  icd10Code      String
+  description    String
+  diagnosisType  String       // PRIMARY | SECONDARY | DIFFERENTIAL
+  notes          String?
+  createdAt      DateTime     @default(now())
+
+  @@index([consultationId])
+  @@index([icd10Code])
+}
+
+model ConsultationAmendment {
+  id             String       @id @default(cuid())
+  consultationId String
+  consultation   Consultation @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  amendedById    String
+  amendedBy      User         @relation("AmendedByUser", fields: [amendedById], references: [id], onDelete: Restrict)
+  reason         String
+  fieldChanged   String
+  previousValue  String
+  updatedValue   String
+  createdAt      DateTime     @default(now())
+
+  @@index([consultationId])
+}
+
+model Medicine {
+  id                String             @id @default(cuid())
+  medicineCode      String             @unique
+  name              String
+  genericName       String?
+  strength          String
+  dosageForm        String
+  description       String?
+  availableQuantity Int
+  reorderThreshold  Int
+  unit              String
+  expiryDate        String?            // YYYY-MM-DD
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  prescriptionItems PrescriptionItem[]
+  dispensingRecords DispensingRecord[]
+  stockMovements    StockMovement[]
+
+  @@index([name])
+  @@index([availableQuantity])
+}
+
+model Prescription {
+  id                 String             @id @default(cuid())
+  prescriptionNumber String             @unique
+  consultationId     String
+  consultation       Consultation       @relation(fields: [consultationId], references: [id], onDelete: Restrict)
+  patientId          String
+  patient            Patient            @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  doctorId           String
+  doctor             User               @relation("DoctorPrescriptions", fields: [doctorId], references: [id], onDelete: Restrict)
+  notes              String?
+  status             String             @default("PENDING") // PENDING | PARTIALLY_DISPENSED | FULFILLED | PENDING_BACKORDER
+  fulfilledAt        DateTime?
+  fulfilledById      String?
+  fulfilledBy        User?              @relation("PharmacistFulfilled", fields: [fulfilledById], references: [id], onDelete: SetNull)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+
+  items              PrescriptionItem[]
+  dispensingRecords  DispensingRecord[]
+
+  @@index([status])
+  @@index([patientId])
+  @@index([consultationId])
+}
+
+model PrescriptionItem {
+  id                 String             @id @default(cuid())
+  prescriptionId     String
+  prescription       Prescription       @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
+  medicineId         String
+  medicine           Medicine           @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  medicineName       String
+  strength           String
+  dosage             String
+  frequency          String
+  duration           String
+  quantityPrescribed Int
+  quantityDispensed  Int                @default(0)
+  instructions       String?
+
+  dispensingRecords  DispensingRecord[]
+
+  @@index([prescriptionId])
+  @@index([medicineId])
+}
+
+model DispensingRecord {
+  id                 String           @id @default(cuid())
+  prescriptionId     String
+  prescription       Prescription     @relation(fields: [prescriptionId], references: [id], onDelete: Restrict)
+  prescriptionItemId String
+  prescriptionItem   PrescriptionItem @relation(fields: [prescriptionItemId], references: [id], onDelete: Restrict)
+  medicineId         String
+  medicine           Medicine         @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  pharmacistId       String
+  pharmacist         User             @relation("PharmacistDispensing", fields: [pharmacistId], references: [id], onDelete: Restrict)
+  quantityDispensed  Int
+  previousStock      Int
+  newStock           Int
+  notes              String?
+  dispensedAt        DateTime         @default(now())
+
+  @@index([prescriptionId])
+  @@index([medicineId])
+  @@index([dispensedAt])
+}
+
+model StockMovement {
+  id               String   @id @default(cuid())
+  medicineId       String
+  medicine         Medicine @relation(fields: [medicineId], references: [id], onDelete: Restrict)
+  performedById    String
+  performedBy      User     @relation("StockMovementUser", fields: [performedById], references: [id], onDelete: Restrict)
+  movementType     String   // RESTOCK | DISPENSE | ADJUSTMENT
+  quantityChange   Int
+  previousQuantity Int
+  newQuantity      Int
+  reason           String
+  createdAt        DateTime @default(now())
+
+  @@index([medicineId])
+  @@index([createdAt])
+}
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  userId         String?
+  user           User?    @relation("AuditLogUser", fields: [userId], references: [id], onDelete: SetNull)
+  userRole       String
+  action         String
+  entityType     String
+  entityId       String
+  reason         String?
+  previousValues String?  // JSON serialized snapshot
+  updatedValues  String?  // JSON serialized snapshot
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+
+  @@index([entityType, entityId])
+  @@index([userId])
+  @@index([createdAt])
+}
+
+model SMSLog {
+  id                String    @id @default(cuid())
+  patientId         String?
+  patient           Patient?  @relation(fields: [patientId], references: [id], onDelete: SetNull)
+  appointmentId     String?
+  prescriptionId    String?
+  phoneNumber       String
+  messageType       String    // APPOINTMENT_BOOKED | APPOINTMENT_CONFIRMED | PATIENT_CHECKED_IN | PRESCRIPTION_READY | MANUAL_NOTICE
+  messageContent    String
+  provider          String    // MOCK | TWILIO
+  deliveryStatus    String    // PENDING | SENT | FAILED | SIMULATED
+  providerReference String?
+  errorMessage      String?
+  deduplicationKey  String?   @unique
+  createdAt         DateTime  @default(now())
+  sentAt            DateTime?
+
+  @@index([patientId])
+  @@index([deliveryStatus])
+  @@index([createdAt])
+}

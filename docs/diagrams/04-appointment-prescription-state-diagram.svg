@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 620" width="1100" height="620" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="st-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#8C003B" />
+    </marker>
+  </defs>
+
+  <rect width="1100" height="620" fill="#F7F6F4" />
+  <rect x="0" y="0" width="1100" height="58" fill="#8C003B" />
+  <rect x="0" y="58" width="1100" height="4" fill="#DD9933" />
+  <text x="32" y="36" fill="#FFFFFF" font-size="20" font-weight="700">UML State Machine Diagrams — Appointment Queue &amp; Prescription Lifecycles</text>
+
+  <!-- Machine 1: Appointment -->
+  <rect x="36" y="84" width="1028" height="230" rx="12" fill="#FFFFFF" stroke="#8C003B" stroke-width="2" />
+  <text x="58" y="114" font-size="15" font-weight="700" fill="#8C003B">1. Appointment &amp; Live Queue State Machine (Server-Enforced Transitions)</text>
+
+  <circle cx="80" cy="180" r="11" fill="#191919" />
+  <line x1="91" y1="180" x2="140" y2="180" stroke="#8C003B" stroke-width="2" marker-end="url(#st-arrow)" />
+
+  <rect x="142" y="156" width="130" height="48" rx="10" fill="#FFF9F0" stroke="#8C003B" stroke-width="2" />
+  <text x="207" y="185" text-anchor="middle" font-size="13" font-weight="700" fill="#191919">BOOKED</text>
+
+  <line x1="272" y1="180" x2="365" y2="180" stroke="#8C003B" stroke-width="2" marker-end="url(#st-arrow)" />
+  <text x="318" y="170" text-anchor="middle" font-size="10.5" fill="#525252">Reception Check-In</text>
+
+  <rect x="367" y="156" width="150" height="48" rx="10" fill="#FFF9F0" stroke="#8C003B" stroke-width="2" />
+  <text x="442" y="185" text-anchor="middle" font-size="13" font-weight="700" fill="#191919">CHECKED_IN</text>
+
+  <line x1="517" y1="180" x2="615" y2="180" stroke="#8C003B" stroke-width="2" marker-end="url(#st-arrow)" />
+  <text x="566" y="170" text-anchor="middle" font-size="10.5" fill="#525252">Doctor Summon</text>
+
+  <rect x="617" y="156" width="170" height="48" rx="10" fill="#FFF9F0" stroke="#8C003B" stroke-width="2" />
+  <text x="702" y="185" text-anchor="middle" font-size="13" font-weight="700" fill="#191919">IN_CONSULTATION</text>
+
+  <line x1="787" y1="180" x2="875" y2="180" stroke="#8C003B" stroke-width="2" marker-end="url(#st-arrow)" />
+  <text x="831" y="170" text-anchor="middle" font-size="10.5" fill="#525252">Finalize</text>
+
+  <rect x="877" y="156" width="130" height="48" rx="10" fill="#E8F5E9" stroke="#2E7D32" stroke-width="2" />
+  <text x="942" y="185" text-anchor="middle" font-size="13" font-weight="700" fill="#1B5E20">COMPLETED</text>
+
+  <!-- Cancel path -->
+  <rect x="250" y="246" width="145" height="44" rx="10" fill="#FDECEA" stroke="#B71C1C" stroke-width="1.8" />
+  <text x="322" y="273" text-anchor="middle" font-size="13" font-weight="700" fill="#B71C1C">CANCELLED</text>
+  <line x1="207" y1="204" x2="275" y2="246" stroke="#8C003B" stroke-width="1.6" marker-end="url(#st-arrow)" />
+  <line x1="442" y1="204" x2="365" y2="246" stroke="#8C003B" stroke-width="1.6" marker-end="url(#st-arrow)" />
+  <text x="322" y="232" text-anchor="middle" font-size="10.5" fill="#525252">Patient / Reception Cancel</text>
+
+  <!-- Machine 2: Prescription -->
+  <rect x="36" y="340" width="1028" height="248" rx="12" fill="#FFFFFF" stroke="#8C003B" stroke-width="2" />
+  <text x="58" y="370" font-size="15" font-weight="700" fill="#8C003B">2. Prescription Dispensing Lifecycle State Machine</text>
+
+  <circle cx="80" cy="465" r="11" fill="#191919" />
+  <line x1="91" y1="465" x2="145" y2="465" stroke="#8C003B" stroke-width="2" marker-end="url(#st-arrow)" />
+
+  <rect x="147" y="441" width="145" height="48" rx="10" fill="#FFF9F0" stroke="#8C003B" stroke-width="2" />
+  <text x="219" y="470" text-anchor="middle" font-size="13" font-weight="700" fill="#191919">PENDING</text>
+
+  <rect x="440" y="388" width="215" height="46" rx="10" fill="#FFF9F0" stroke="#DD9933" stroke-width="2" />
+  <text x="547" y="416" text-anchor="middle" font-size="12.5" font-weight="700" fill="#191919">PARTIALLY_DISPENSED</text>
+
+  <rect x="440" y="510" width="215" height="46" rx="10" fill="#FFF2D6" stroke="#B26A00" stroke-width="2" />
+  <text x="547" y="538" text-anchor="middle" font-size="12.5" font-weight="700" fill="#191919">PENDING_BACKORDER</text>
+
+  <rect x="820" y="441" width="175" height="48" rx="10" fill="#E8F5E9" stroke="#2E7D32" stroke-width="2" />
+  <text x="907" y="470" text-anchor="middle" font-size="13" font-weight="700" fill="#1B5E20">FULFILLED</text>
+
+  <line x1="292" y1="452" x2="438" y2="414" stroke="#8C003B" stroke-width="1.8" marker-end="url(#st-arrow)" />
+  <text x="355" y="422" text-anchor="middle" font-size="10.5" fill="#525252">Partial Stock</text>
+
+  <line x1="292" y1="478" x2="438" y2="528" stroke="#8C003B" stroke-width="1.8" marker-end="url(#st-arrow)" />
+  <text x="355" y="518" text-anchor="middle" font-size="10.5" fill="#525252">Out of Stock</text>
+
+  <line x1="292" y1="465" x2="818" y2="465" stroke="#8C003B" stroke-width="2" marker-end="url(#st-arrow)" />
+  <text x="547" y="458" text-anchor="middle" font-size="10.5" fill="#525252">Full Stock Dispensed + SMS Alert</text>
+
+  <line x1="655" y1="414" x2="818" y2="452" stroke="#8C003B" stroke-width="1.8" marker-end="url(#st-arrow)" />
+  <text x="752" y="422" text-anchor="middle" font-size="10.5" fill="#525252">Remaining + SMS</text>
+
+  <line x1="655" y1="530" x2="818" y2="478" stroke="#8C003B" stroke-width="1.8" marker-end="url(#st-arrow)" />
+  <text x="752" y="520" text-anchor="middle" font-size="10.5" fill="#525252">Restock + Dispense</text>
+
+  <line x1="547" y1="434" x2="547" y2="508" stroke="#8C003B" stroke-width="1.6" marker-end="url(#st-arrow)" />
+</svg>
+

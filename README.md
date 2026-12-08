@@ -1,319 +1,124 @@
-# Centralized Clinic Information System (CCIS)
-## Clinical Records Management Module
+# Centralized Clinic Information System (CCIS) — USTED Health Services
 
-> **Component:** Clinical Records Management  
-> **Team Role:** Senior MERN Stack Software Architect, Full-Stack Developer, UI/UX Designer & Testing Engineer  
-> **Repository Branch:** `feature/clinical-records`  
-> **Stack:** React.js, Tailwind CSS, Node.js, Express.js, MongoDB, Mongoose, JWT & bcrypt, Jest & Supertest, Postman
+A full-stack three-tier web application designed for **USTED Health Services** (University of Skills Training and Entrepreneurial Development — Kumasi/Tanoso and Asante-Mampong Campuses, Ghana) to digitize outpatient clinic workflows from patient registration and live appointment queueing to clinical consultations, electronic prescriptions, pharmacy dispensing, and automated SMS notifications.
 
 ---
 
-### Table of Contents
-1. [Overview & Scope](#overview--scope)
-2. [Component Architecture & Integration Design](#component-architecture--integration-design)
-3. [Database Design & Data Models](#database-design--data-models)
-4. [Role-Based Access Control (RBAC)](#role-based-access-control-rbac)
-5. [Frontend Interface & Pages](#frontend-interface--pages)
-6. [API Specifications](#api-specifications)
-7. [Prescription Handoff Protocol](#prescription-handoff-protocol)
-8. [Automated Testing Suite](#automated-testing-suite)
-9. [Installation & Setup Instructions](#installation--setup-instructions)
-10. [Repository File Index](#repository-file-index)
+## Core Features (5 Integrated Modules)
+
+1. **Patient Registration & Duplicate Screening (Receptionist Portal)**
+   - Walk-in registration with unique patient numbering (`CCIS-PT-YYYY-XXXX`).
+   - Pre-registration duplicate screening across USTED Campus ID, normalized Ghanaian phone (`+233`), and name/DOB.
+   - Live clinic waiting queue check-in (`BOOKED -> CHECKED_IN`) with automatic queue position assignment.
+2. **Clinical Consultation & EMR Workspace (Doctor Portal)**
+   - Real-time clinician queue summoning (`CHECKED_IN -> IN_CONSULTATION`).
+   - Physiological vital signs entry with server-validated BMI calculation.
+   - Structured SOAP clinical notes, validated WHO ICD-10 diagnosis coding, encounter finalization (`COMPLETED`), HTTP `405` deletion block, and non-destructive audited amendments.
+3. **Electronic Prescriptions & Pharmacy Dispensary (Pharmacist Portal)**
+   - Multi-item electronic prescriptions linked to consultations.
+   - Atomic transactional dispensing (`PENDING -> PARTIALLY_DISPENSED / PENDING_BACKORDER -> FULFILLED`) with stock depletion and low-stock alerts.
+4. **Patient Self-Service Portal & External SMS Sandbox**
+   - Student/staff self-registration, 30-minute doctor slot booking with backend overlap prevention (`409 Conflict`), and medical/prescription history access.
+   - Swappable SMS gateway adapter (`mock` or `twilio` sandbox via `SMS_PROVIDER`) with Ghanaian E.164 (`+233`) phone normalization, deduplication keys, and persistent `SMSLog` records.
+5. **System Governance & Analytics (Admin Portal)**
+   - Staff account provisioning, 5-role RBAC enforcement (`PATIENT`, `RECEPTIONIST`, `DOCTOR`, `PHARMACIST`, `ADMIN`), immutable `AuditLog` inspection, and live clinical/pharmacy metrics.
 
 ---
 
-### 1. Overview & Scope
+## Technology Stack
 
-The **Centralized Clinic Information System (CCIS)** digitizes medical consultations, patient records, appointments, prescriptions, and pharmacy operations across a university health service clinic. 
-
-As the developer responsible for **Clinical Records Management**, this module delivers a clinical-grade workstation allowing authorized medical doctors and healthcare staff to:
-- Monitor daily appointment queues and patients awaiting consultation in real time.
-- Search registered students and staff across the shared university patient registry without creating duplicate registration databases.
-- Review longitudinal medical histories, past clinical observations, recorded diagnoses, allergies, and past prescriptions.
-- Record structured consultation encounters including vital signs (with automatic BMI calculation), chief complaints, symptoms, physical examination findings, doctor notes, and follow-up plans.
-- Record primary, secondary, and differential diagnoses non-destructively with ICD-10 clinical coding.
-- Enforce controlled, traceable clinical amendments backed by an immutable audit trail.
-- Initiate electronic prescription handoffs to Developer 2 (Prescription Management) with bundled patient and diagnosis context.
+- **Frontend:** React 19, TypeScript, Vite 8, Tailwind CSS v4, React Router v7, Motion, Three.js, Lucide Icons
+- **Backend:** Node.js, Express.js, JWT (`jsonwebtoken`), `bcryptjs`, Zod
+- **Database:** SQLite via Prisma ORM v6 (14 normalized relational models)
+- **External Service:** Twilio SMS Sandbox / Deterministic Mock SMS Provider (`server/src/services/sms/`)
+- **Automated Testing:** Vitest + Supertest (`server/tests/ccis.test.ts`)
+- **Documentation Tooling:** `docx` + `pdfkit` (`scripts/generate-docs.ts`, `scripts/generate-presentation.ts`)
 
 ---
 
-### 2. Component Architecture & Integration Design
+## Quick Start & Local Setup
 
-```
-+-----------------------------------------------------------------------------------+
-|                        CENTRALIZED CCIS ARCHITECTURE                              |
-+-----------------------------------------------------------------------------------+
-                                          |
-                +-------------------------+-------------------------+
-                |                                                   |
-                v                                                   v
-+-------------------------------+                   +-------------------------------+
-| Module 1: Patient & Appt      |                   | Module 3: Prescriptions       |
-| (Developer 1)                 |                   | (Developer 2)                 |
-| - Registered Students / Staff |                   | - Electronic Prescriptions    |
-| - Scheduled Appointments      |                   | - Dosage & Medication Regimen |
-+-------------------------------+                   +-------------------------------+
-                |                                                   ^
-                | (Inbound Ref: PatientId, ApptId)                  | (Outbound Handoff)
-                v                                                   |
-+-------------------------------------------------------------------+---------------+
-|              MODULE 2: CLINICAL RECORDS MANAGEMENT (OUR MODULE)                   |
-|                                                                                   |
-|  [ Frontend (React + Tailwind) ]                                                  |
-|  * Doctor Dashboard & Triage Queue        * Patient Clinical Search               |
-|  * Longitudinal Medical History           * Consultation Recording Form           |
-|  * Non-destructive Diagnosis Tool         * Consultation Details & Audit Log      |
-|  * Consultation History Archive           * Prescription Handoff Modal            |
-|                                                                                   |
-|  [ Backend (Node.js + Express + Mongoose) ]                                       |
-|  * /api/clinical (Dashboard stats, queue, patient search)                          |
-|  * /api/consultations (Create, retrieve, controlled audit amendment)              |
-|  * /api/medical-records (Consolidated patient medical summary)                    |
-|  * /api/clinical/prescription-handoff (Context bundling & dispatch)               |
-|                                                                                   |
-|  [ Database Models (ccis_db) ]                                                    |
-|  * consultations (Owned)                  * medical_records (Owned)               |
-|  * patients (Shared Reference)            * appointments (Shared Reference)       |
-+-----------------------------------------------------------------------------------+
-                                          |
-                                          v
-                        +-----------------------------------+
-                        | Module 4: Pharmacy & Inventory    |
-                        | (Developer 3)                     |
-                        | - Dispensation & Stock Control    |
-                        +-----------------------------------+
-```
+### Prerequisites
+- **Node.js** >= 20 (tested on Node v22)
+- **npm** >= 10
 
----
-
-### 3. Database Design & Data Models
-
-All CCIS modules connect to the single shared MongoDB database (`ccis_db`).
-
-#### Models Owned by Clinical Records Management:
-1. **`consultations` collection (`backend/models/Consultation.js`)**:
-   - `consultationNumber`: Unique string (e.g. `CNS-882104-4412`).
-   - `patientId`: `ObjectId` referencing shared `Patient` collection.
-   - `appointmentId`: `ObjectId` referencing shared `Appointment` collection.
-   - `doctorId`: `ObjectId` referencing shared `User` collection.
-   - `consultationDate`: `Date`.
-   - `vitalSigns`: `{ bloodPressure, heartRate, temperature, respiratoryRate, oxygenSaturation, weight, height, bmi }`.
-   - `presentingComplaints`: `[{ complaint, duration, severity }]`.
-   - `symptoms`: `[String]`.
-   - `clinicalObservations`: `String` (Required physical examination findings).
-   - `diagnoses`: `[{ diagnosisName, diagnosisCode, diagnosisType, severity, clinicalStatus, notes, recordedAt }]`.
-   - `doctorNotes`: `String` (Confidential clinical notes).
-   - `followUpRecommendations`: `{ followUpRequired, followUpDate, instructions }`.
-   - `prescriptionHandoff`: `{ initiated, initiatedAt, status, handoffNotes, prescriptionId }`.
-   - `auditTrail`: `[{ modifiedBy, modifiedByName, modifiedAt, reasonForChange, changesSummary, snapshotBefore }]`.
-
-2. **`medical_records` collection (`backend/models/MedicalRecord.js`)**:
-   - `patientId`: `ObjectId` referencing shared `Patient` collection (Unique).
-   - `bloodGroup`: `String`.
-   - `knownAllergies`: `[{ allergen, category, reaction, severity }]`.
-   - `chronicConditions`: `[{ condition, icdCode, diagnosedDate, status }]`.
-   - `pastSurgeries`: `[{ procedure, year, hospital }]`.
-   - `immunizationRecords`: `[{ vaccineName, administeredDate, doseNumber }]`.
-   - `totalClinicVisits`: `Number`.
-   - `lastClinicVisit`: `Date`.
-
----
-
-### 4. Role-Based Access Control (RBAC)
-
-Clinical records contain sensitive personal health information (PHI). Access is enforced through shared JWT verification and backend RBAC middleware:
-
-| Role | Dashboard & Queue | Patient Search | Medical History | Record Consultation | Amend Consultation | Prescription Handoff |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **Doctor** | ✅ Full Access | ✅ Allowed | ✅ Full Access | ✅ Allowed | ✅ Allowed (Audited) | ✅ Allowed |
-| **Nurse** | ✅ Queue Only | ✅ Allowed | 🔍 Read Baseline | ❌ Forbidden (403) | ❌ Forbidden (403) | ❌ Forbidden (403) |
-| **Admin** | ❌ Restricted | ✅ Allowed | ❌ Restricted | ❌ Forbidden (403) | ❌ Forbidden (403) | ❌ Forbidden (403) |
-| **Patient** | ❌ Forbidden (403) | ❌ Forbidden (403) | ❌ Forbidden (403) | ❌ Forbidden (403) | ❌ Forbidden (403) | ❌ Forbidden (403) |
-
----
-
-### 5. Frontend Interface & Pages
-
-The frontend is built with React 18 and Tailwind CSS:
-
-1. **Doctor Dashboard (`/doctor/dashboard`)**: Summary cards (Today's Visits, Queue, Completed), real-time triage queue, quick patient search.
-2. **Appointment List (`/doctor/appointments`)**: Schedule filterable by status (`checked-in`, `scheduled`, `in-consultation`, `completed`) and date.
-3. **Patient Search (`/doctor/patients`)**: High-speed search matching Patient ID, Student/Staff ID, or Name.
-4. **Patient Medical History (`/doctor/patients/:patientId/history`)**: Longitudinal view with allergy warning banners, chronic illnesses, and previous prescription history.
-5. **Consultation Form (`/doctor/consultations/new/:appointmentId`)**: Full consultation recording with automatic BMI calculation and field validation.
-6. **Diagnosis Form (`/doctor/diagnoses`)**: Standalone tool to append primary/secondary/provisional diagnoses non-destructively.
-7. **Consultation Details (`/doctor/consultations/:id`)**: Chronological encounter card, traceable audit trail, and prescription handoff trigger.
-8. **Consultation History (`/doctor/consultations/history`)**: Chronological archive with status filters and search.
-
----
-
-### 6. API Specifications
-
-| Method | Endpoint | Authorized Roles | Description |
-| :--- | :--- | :--- | :--- |
-| `GET` | `/api/clinical/dashboard/stats` | Doctor, Nurse, Admin | Fetch metrics for doctor dashboard |
-| `GET` | `/api/clinical/dashboard/queue` | Doctor, Nurse | Real-time triage appointment queue |
-| `GET` | `/api/clinical/patients/search` | Doctor, Nurse, Admin | Search registered patients by ID or name |
-| `POST` | `/api/consultations` | Doctor | Record and finalize a clinical consultation |
-| `GET` | `/api/consultations/:id` | Doctor, Nurse, Admin | Get consultation details by ID |
-| `GET` | `/api/consultations/patient/:patientId` | Doctor, Nurse, Admin | Get chronological history for patient |
-| `PUT` | `/api/consultations/:id` | Doctor | Controlled amendment with audit trail |
-| `PATCH` | `/api/consultations/:id/diagnoses` | Doctor | Append diagnosis without overwriting |
-| `GET` | `/api/medical-records/patient/:patientId` | Doctor, Nurse, Admin | Full patient longitudinal medical file |
-| `PUT` | `/api/medical-records/patient/:patientId/summary` | Doctor, Nurse | Update baseline clinical risk indicators |
-| `POST` | `/api/clinical/prescription-handoff` | Doctor | Initiate prescription handoff to Module 3 |
-| `GET` | `/api/clinical/prescription-handoff/:consultationId/status` | Doctor, Nurse, Admin | Check prescription handoff status |
-
----
-
-### 7. Prescription Handoff Protocol
-
-To initiate the prescription workflow without creating duplicate prescription tables:
-1. Doctor finishes consultation and reviews recorded diagnoses.
-2. Doctor clicks **"Initiate Prescription Workflow"**.
-3. Backend validates that the consultation has at least one recorded diagnosis and bundles patient demographics, diagnoses, vital signs, and allergy contraindications into a standard payload.
-4. Consultation status is updated to `pending_rx_creation`, and the frontend transfers the context to the Prescription Management Module via deep link:
-   ```
-   /prescriptions/new?consultationId=664c3f2e1a90c40134567890&patientId=664c3e1b1a90c40134567811
-   ```
-
----
-
-### 8. Automated Testing Suite
-
-Automated integration tests are built with **Jest** and **Supertest** covering all mandatory requirements:
-- `backend/tests/consultation.test.js`:
-  - Valid consultation creation and appointment completion update.
-  - Required-field validation (fails with 400 when clinical observations, diagnoses, or IDs are missing).
-  - Duplicate consultation prevention for the same appointment (fails with 409).
-  - Non-destructive diagnosis recording (preserves existing diagnoses).
-  - Controlled record amendment requiring reason for change.
-  - Prescription handoff initiation and payload generation.
-- `backend/tests/medicalRecord.test.js`:
-  - Patient search by Student ID, Staff ID, and Name.
-  - Consolidated medical history retrieval (allergies, consultation timeline, previous prescriptions).
-  - Chronological consultation history retrieval.
-- `backend/tests/rbac.test.js`:
-  - Unauthorized access prevention (missing token -> 401, invalid token -> 401).
-  - Doctor authorized for clinical creation and amendment.
-  - Nurse restricted from creating consultations or amending diagnoses (403).
-  - Patient forbidden from accessing clinical search or medical records (403).
-
----
-
-### 9. Installation & Setup Instructions
-
-#### Prerequisites
-- Node.js >= 18.0.0
-- MongoDB instance running locally on `mongodb://localhost:27017/ccis_db` or MongoDB Atlas URI.
-
-#### 1. Backend Setup
+### 1. Install dependencies
 ```bash
-cd backend
 npm install
+```
+
+### 2. Configure environment variables
+Copy `.env.example` to `.env`:
+```bash
 cp .env.example .env
-npm run dev
+```
+By default, `.env` uses SQLite at `prisma/data/ccis.db` and `SMS_PROVIDER="mock"`. To test with a live Twilio sandbox, set `SMS_PROVIDER="twilio"`, `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`, and `TWILIO_PHONE_NUMBER`.
+
+### 3. Initialize & seed the SQLite database
+```bash
+npx prisma generate
+npm run db:migrate
+npm run db:seed
 ```
 
-#### 2. Run Automated Tests
+### 4. Run in development mode
 ```bash
-cd backend
-npm test
-```
-
-#### 3. Frontend Setup
-```bash
-cd frontend
-npm install
 npm run dev
 ```
-Open `http://localhost:5173` in your browser.
+Open **http://localhost:3000** in your browser.
+
+### 5. Run automated tests, type-check & production build
+```bash
+npm test          # Runs 16 Vitest + Supertest integration & unit tests
+npm run lint      # Runs TypeScript type checking (tsc --noEmit)
+npm run build     # Builds frontend assets into dist/
+```
 
 ---
 
-### 10. Repository File Index
+## Seeded Demo Accounts
 
+Default password for all seeded accounts (unless overridden by `DEMO_SEED_PASSWORD` in `.env`): **`ClinicDemo@2026`**
+
+| Role | Email | Portal Scope |
+| :--- | :--- | :--- |
+| **Administrator** | `admin@campusclinic.edu.gh` | User provisioning, analytics, immutable audit logs |
+| **Receptionist** | `reception@campusclinic.edu.gh` | Walk-in registration, duplicate screening, check-in & queue |
+| **Doctor 1** | `dr.asante@campusclinic.edu.gh` | Summon queue, vitals/BMI, SOAP, ICD-10, e-prescriptions |
+| **Doctor 2** | `dr.serwaa@campusclinic.edu.gh` | Second clinician queue & consultations |
+| **Pharmacist** | `pharmacy@campusclinic.edu.gh` | Dispense queue, stock depletion, low-stock alerts |
+| **Patient 1** | `kwame.mensah@st.campus.edu.gh` | Book appointments, view own visits, Rx & SMS logs |
+| **Patient 2** | `abena.osei@st.campus.edu.gh` | Secondary student patient portal |
+
+---
+
+## Documentation & Week 8 Submission Artifacts
+
+All submission artifacts live in [`docs/`](./docs/):
+
+- **Cover Sheet:** `docs/Submission-Cover-Sheet.pdf` / `.docx`
+- **Software Requirements Specification (IEEE 830):** `docs/SRS.pdf` / `.docx`
+- **Architecture & UML Design Document:** `docs/Architecture-and-Diagrams.pdf` / `.docx` + vector UML diagrams in `docs/diagrams/`
+- **Database Schema & REST API Reference:** `docs/Database-and-API.pdf` / `.docx`
+- **Project Management, Risk Register & Test Plan:** `docs/Project-Management-and-Testing.pdf` / `.docx`
+- **10-Minute Presentation Slides & Script:** `docs/CCIS-Presentation.pdf` and `docs/Presentation-Speaker-Notes.md`
+- **Individual One-Page Reflections:** `docs/reflections/Member-1-Reflection.{pdf,docx}` through `Member-5-Reflection.{pdf,docx}`
+
+To regenerate all documents and slides after updating team names or metadata in `scripts/generate-docs.ts` and `scripts/generate-presentation.ts`:
+```bash
+npm run docs:generate
 ```
-centralized-clinic-information-system/
-├── backend/
-│   ├── config/
-│   │   └── db.js
-│   ├── middleware/
-│   │   ├── auth.js
-│   │   ├── validate.js
-│   │   └── errorHandler.js
-│   ├── models/
-│   │   ├── Consultation.js
-│   │   ├── MedicalRecord.js
-│   │   └── shared/
-│   │       ├── Patient.js
-│   │       ├── Appointment.js
-│   │       ├── User.js
-│   │       └── Prescription.js
-│   ├── controllers/
-│   │   ├── clinicalDashboardController.js
-│   │   ├── consultationController.js
-│   │   ├── medicalRecordController.js
-│   │   └── prescriptionHandoffController.js
-│   ├── services/
-│   │   ├── consultationService.js
-│   │   └── medicalRecordService.js
-│   ├── routes/
-│   │   ├── clinicalRoutes.js
-│   │   ├── consultationRoutes.js
-│   │   ├── medicalRecordRoutes.js
-│   │   ├── prescriptionHandoffRoutes.js
-│   │   └── index.js
-│   ├── tests/
-│   │   ├── setup.js
-│   │   ├── consultation.test.js
-│   │   ├── medicalRecord.test.js
-│   │   └── rbac.test.js
-│   ├── .env.example
-│   ├── package.json
-│   └── server.js
-├── frontend/
-│   ├── src/
-│   │   ├── components/
-│   │   │   ├── common/
-│   │   │   │   ├── AlertBanner.jsx
-│   │   │   │   ├── Badge.jsx
-│   │   │   │   ├── LoadingSkeleton.jsx
-│   │   │   │   └── Modal.jsx
-│   │   │   ├── clinical/
-│   │   │   │   ├── ConsultationTimeline.jsx
-│   │   │   │   ├── DiagnosisBadge.jsx
-│   │   │   │   ├── PrescriptionHandoffCard.jsx
-│   │   │   │   ├── VitalSignsDisplay.jsx
-│   │   │   │   └── VitalSignsInput.jsx
-│   │   │   └── navigation/
-│   │   │       └── DoctorNavbar.jsx
-│   │   ├── context/
-│   │   │   └── AuthContext.jsx
-│   │   ├── pages/
-│   │   │   ├── DoctorDashboard.jsx
-│   │   │   ├── AppointmentList.jsx
-│   │   │   ├── PatientSearch.jsx
-│   │   │   ├── PatientMedicalHistory.jsx
-│   │   │   ├── ConsultationForm.jsx
-│   │   │   ├── DiagnosisForm.jsx
-│   │   │   ├── ConsultationDetails.jsx
-│   │   │   └── ConsultationHistory.jsx
-│   │   ├── services/
-│   │   │   ├── api.js
-│   │   │   ├── clinicalService.js
-│   │   │   └── mockSharedData.js
-│   │   ├── App.jsx
-│   │   ├── main.jsx
-│   │   └── index.css
-│   ├── index.html
-│   ├── package.json
-│   ├── postcss.config.js
-│   ├── tailwind.config.js
-│   └── vite.config.js
-├── docs/
-│   ├── API_DOCUMENTATION.md
-│   ├── INTEGRATION_GUIDE.md
-│   └── ccis_clinical_records.postman_collection.json
-└── README.md
-```
+
+---
+
+## Team & 3-Week Rotating Governance Roles
+
+Repository: [`https://github.com/amoakohenevincent/centralized-clinic-information-system`](https://github.com/amoakohenevincent/centralized-clinic-information-system)
+
+| Member | Team Contributor | Primary Module Owned | Weeks 1–3 | Weeks 4–6 | Weeks 7–8 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Member 1** | **Kuugbepuo Ametus** | M1: Registration, Duplicate Check & Queue | Lead Developer | Project Manager | Documentation Lead |
+| **Member 2** | **Vincent Amoakohene** | M2: Consultations, Vitals/BMI, SOAP & ICD-10 | Project Manager | Lead Developer | Tester (QA) |
+| **Member 3** | **5240101431-SL** *(Adwoa Seidu)* | M3: E-Prescriptions, Pharmacy & Stock Control | Tester (QA) | Documentation Lead | Project Manager |
+| **Member 4** | **vincentamoakohene** *(Vince2456)* | M4: Patient Portal, Slot Booking & SMS Sandbox | Documentation Lead | Tester (QA) | Lead Developer |
+| **Member 5** *(opt.)* | `[Optional Member 5]` | M5: Admin Analytics, Audit Logs & E2E QA | Co-Doc / QA | Co-PM / Dev | Co-QA / Presenter |

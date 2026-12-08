@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 680" width="1100" height="680" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="seq-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#8C003B" />
+    </marker>
+    <marker id="seq-reply" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 10 5 L 0 9 z" fill="#525252" />
+    </marker>
+  </defs>
+
+  <rect width="1100" height="680" fill="#F7F6F4" />
+  <rect x="0" y="0" width="1100" height="58" fill="#8C003B" />
+  <rect x="0" y="58" width="1100" height="4" fill="#DD9933" />
+  <text x="32" y="36" fill="#FFFFFF" font-size="20" font-weight="700">UML Sequence Diagram — Clinical Consultation, Amendment &amp; Pharmacy Dispensing</text>
+
+  <!-- Lifelines -->
+  <g transform="translate(70, 82)">
+    <rect width="140" height="40" rx="6" fill="#8C003B" />
+    <text x="70" y="25" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Doctor / Pharmacist</text>
+    <line x1="70" y1="40" x2="70" y2="570" stroke="#8C003B" stroke-width="1.8" stroke-dasharray="6,5" />
+  </g>
+  <g transform="translate(290, 82)">
+    <rect width="150" height="40" rx="6" fill="#191919" />
+    <text x="75" y="25" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">React Workspace UI</text>
+    <line x1="75" y1="40" x2="75" y2="570" stroke="#525252" stroke-width="1.8" stroke-dasharray="6,5" />
+  </g>
+  <g transform="translate(520, 82)">
+    <rect width="160" height="40" rx="6" fill="#8C003B" />
+    <text x="80" y="25" text-anchor="middle" fill="#FFFFFF" font-size="13" font-weight="700">Express API + RBAC</text>
+    <line x1="80" y1="40" x2="80" y2="570" stroke="#8C003B" stroke-width="1.8" stroke-dasharray="6,5" />
+  </g>
+  <g transform="translate(755, 82)">
+    <rect width="145" height="40" rx="6" fill="#191919" />
+    <text x="72" y="25" text-anchor="middle" fill="#DD9933" font-size="13" font-weight="700">Prisma / SQLite</text>
+    <line x1="72" y1="40" x2="72" y2="570" stroke="#525252" stroke-width="1.8" stroke-dasharray="6,5" />
+  </g>
+  <g transform="translate(950, 82)">
+    <rect width="120" height="40" rx="6" fill="#DD9933" />
+    <text x="60" y="25" text-anchor="middle" fill="#191919" font-size="13" font-weight="700">SMS Gateway</text>
+    <line x1="60" y1="40" x2="60" y2="570" stroke="#525252" stroke-width="1.8" stroke-dasharray="6,5" />
+  </g>
+
+  <!-- Phase 1 Banner -->
+  <rect x="42" y="138" width="1025" height="22" rx="4" fill="#F5E6EC" />
+  <text x="54" y="153" font-size="11.5" font-weight="700" fill="#8C003B">PHASE 1: FINALIZE CLINICAL CONSULTATION &amp; E-PRESCRIPTION</text>
+
+  <g font-size="11.5" fill="#191919">
+    <line x1="140" y1="184" x2="365" y2="184" stroke="#8C003B" stroke-width="1.8" marker-end="url(#seq-arrow)" />
+    <text x="152" y="178">1. Enter Vitals, SOAP, ICD-10 &amp; Rx</text>
+
+    <line x1="365" y1="216" x2="600" y2="216" stroke="#8C003B" stroke-width="1.8" marker-end="url(#seq-arrow)" />
+    <text x="378" y="210">2. POST /api/consultations (Bearer JWT)</text>
+
+    <line x1="600" y1="248" x2="827" y2="248" stroke="#8C003B" stroke-width="1.8" marker-end="url(#seq-arrow)" />
+    <text x="612" y="242">3. $transaction: Save Consultation, BMI, AuditLog</text>
+
+    <line x1="827" y1="278" x2="600" y2="278" stroke="#525252" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#seq-reply)" />
+    <text x="615" y="272" fill="#525252">4. Committed (FINALIZED + Appointment COMPLETED)</text>
+
+    <line x1="600" y1="306" x2="365" y2="306" stroke="#525252" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#seq-reply)" />
+    <text x="395" y="300" fill="#525252">5. HTTP 201 Created</text>
+  </g>
+
+  <!-- Phase 2 Banner -->
+  <rect x="42" y="324" width="1025" height="22" rx="4" fill="#F5E6EC" />
+  <text x="54" y="339" font-size="11.5" font-weight="700" fill="#8C003B">PHASE 2: NON-DESTRUCTIVE CONTROLLED AMENDMENT (DELETE BLOCKED WITH HTTP 405)</text>
+
+  <g font-size="11.5" fill="#191919">
+    <line x1="140" y1="370" x2="365" y2="370" stroke="#8C003B" stroke-width="1.8" marker-end="url(#seq-arrow)" />
+    <text x="152" y="364">6. Submit Addendum + Reason (&gt;=10 chars)</text>
+
+    <line x1="365" y1="402" x2="600" y2="402" stroke="#8C003B" stroke-width="1.8" marker-end="url(#seq-arrow)" />
+    <text x="378" y="396">7. PUT /api/consultations/:id/amend</text>
+
+    <line x1="600" y1="434" x2="827" y2="434" stroke="#8C003B" stroke-width="1.8" marker-end="url(#seq-arrow)" />
+    <text x="612" y="428">8. Insert ConsultationAmendment + AuditLog</text>
+
+    <line x1="600" y1="464" x2="365" y2="464" stroke="#525252" stroke-width="1.5" stroke-dasharray="4,3" marker-end="url(#seq-reply)" />
+    <text x="382" y="458" fill="#525252">9. HTTP 201 (Original clinical text preserved)</text>
+  </g>
+
+  <!-- Phase 3 Banner -->
+  <rect x="42" y="484" width="1025" height="22" rx="4" fill="#FFF2D6" />
+  <text x="54" y="499" font-size="11.5" font-weight="700" fill="#191919">PHASE 3: TRANSACTIONAL PHARMACY DISPENSING &amp; NON-BLOCKING SMS ALERT</text>
+
+  <g font-size="11.5" fill="#191919">
+    <line x1="140" y1="530" x2="365" y2="530" stroke="#8C003B" stroke-width="1.8" marker-end="url(#seq-arrow)" />
+    <text x="152" y="524">10. Pharmacist clicks Dispense Rx</text>
+
+    <line x1="365" y1="560" x2="600" y2="560" stroke="#8C003B" stroke-width="1.8" marker-end="url(#seq-arrow)" />
+    <text x="378" y="554">11. POST /api/pharmacy/dispense</text>
+
+    <line x1="600" y1="590" x2="827" y2="590" stroke="#8C003B" stroke-width="1.8" marker-end="url(#seq-arrow)" />
+    <text x="612" y="584">12. $transaction: Check &amp; Deplete Medicine Stock</text>
+
+    <line x1="600" y1="622" x2="1010" y2="622" stroke="#8C003B" stroke-width="1.8" marker-end="url(#seq-arrow)" />
+    <text x="615" y="616">13. Dispatch Pickup SMS (+233) &amp; Persist SMSLog (Deduped)</text>
+  </g>
+</svg>
+
