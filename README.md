@@ -119,6 +119,6 @@ Repository: [`https://github.com/amoakohenevincent/centralized-clinic-informatio
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **Member 1** | **Kuugbepuo Ametus** | M1: Registration, Duplicate Check & Queue | Lead Developer | Project Manager | Documentation Lead |
 | **Member 2** | **Vincent Amoakohene** | M2: Consultations, Vitals/BMI, SOAP & ICD-10 | Project Manager | Lead Developer | Tester (QA) |
-| **Member 3** | **5240101431-SL** *(Adwoa Seidu)* | M3: E-Prescriptions, Pharmacy & Stock Control | Tester (QA) | Documentation Lead | Project Manager |
-| **Member 4** | **vincentamoakohene** *(Vince2456)* | M4: Patient Portal, Slot Booking & SMS Sandbox | Documentation Lead | Tester (QA) | Lead Developer |
+| **Member 3** | **Sarah Lambon** | M3: E-Prescriptions, Pharmacy & Stock Control | Tester (QA) | Documentation Lead | Project Manager |
+| **Member 4** | **Badu Kofi Peter** | M4: Patient Portal, Slot Booking & SMS Sandbox | Documentation Lead | Tester (QA) | Lead Developer |
 | **Member 5** *(opt.)* | `[Optional Member 5]` | M5: Admin Analytics, Audit Logs & E2E QA | Co-Doc / QA | Co-PM / Dev | Co-QA / Presenter |
